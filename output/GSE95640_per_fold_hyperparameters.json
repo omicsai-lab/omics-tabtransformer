@@ -1,0 +1,134 @@
+[
+  {
+    "repeat": 0,
+    "fold": 0,
+    "TT": {
+      "dim": 64,
+      "depth": 6,
+      "heads": 8,
+      "attn_dropout": 0.1,
+      "ff_dropout": 0.2,
+      "weight_decay": 0.001
+    },
+    "FT": {
+      "dim": 32,
+      "depth": 3,
+      "heads": 8,
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "SAINT": {
+      "dim": 16,
+      "depth": 2,
+      "heads": 4,
+      "dropout": 0.1,
+      "weight_decay": 1e-05
+    },
+    "TabNet": {
+      "n_d": 16,
+      "n_a": 8,
+      "n_steps": 4,
+      "gamma": 1.0
+    },
+    "RF": {
+      "n_estimators": 300,
+      "min_samples_leaf": 4,
+      "max_depth": 12
+    },
+    "XGB": {
+      "subsample": 1.0,
+      "n_estimators": 200,
+      "max_depth": 6,
+      "learning_rate": 0.1
+    },
+    "LGBM": {
+      "n_estimators": 100,
+      "max_depth": 3,
+      "learning_rate": 0.1
+    },
+    "CB": {
+      "learning_rate": 0.05,
+      "iterations": 100,
+      "depth": 3
+    },
+    "LR": {
+      "C": 0.1
+    },
+    "LASSO": {
+      "C": 10.0
+    },
+    "MLP": {
+      "hidden_layer_sizes": [
+        64,
+        32
+      ],
+      "alpha": 0.01
+    }
+  },
+  {
+    "repeat": 0,
+    "fold": 1,
+    "TT": {
+      "dim": 32,
+      "depth": 3,
+      "heads": 4,
+      "attn_dropout": 0.0,
+      "ff_dropout": 0.1,
+      "weight_decay": 0.0
+    },
+    "FT": {
+      "dim": 16,
+      "depth": 3,
+      "heads": 4,
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "SAINT": {
+      "dim": 16,
+      "depth": 2,
+      "heads": 4,
+      "dropout": 0.1,
+      "weight_decay": 1e-05
+    },
+    "TabNet": {
+      "n_d": 16,
+      "n_a": 8,
+      "n_steps": 4,
+      "gamma": 1.0
+    },
+    "RF": {
+      "n_estimators": 200,
+      "min_samples_leaf": 2,
+      "max_depth": 4
+    },
+    "XGB": {
+      "subsample": 1.0,
+      "n_estimators": 200,
+      "max_depth": 6,
+      "learning_rate": 0.1
+    },
+    "LGBM": {
+      "n_estimators": 100,
+      "max_depth": 3,
+      "learning_rate": 0.05
+    },
+    "CB": {
+      "learning_rate": 0.05,
+      "iterations": 100,
+      "depth": 3
+    },
+    "LR": {
+      "C": 10.0
+    },
+    "LASSO": {
+      "C": 0.1
+    },
+    "MLP": {
+      "hidden_layer_sizes": [
+        64,
+        32
+      ],
+      "alpha": 0.0001
+    }
+  }
+]

@@ -231,3 +231,22 @@ data/*/*
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# large files
+# Generated / downloaded omics data files
+GSE95640_deseq2_normalized_counts.csv
+GSE95640_master_dataframe.csv
+GSE95640_raw_counts_GRCh38.p13_NCBI.tsv
+GSE95640_train_80.csv
+GSE95640_test_20.csv
+GSE95640_deseq2_statistical_results.csv
+
+GSE164641_master_dataframe.csv
+GSE164641_raw_counts_GRCh38.p13_NCBI.tsv
+GSE164641_train_80.csv
+GSE164641_test_20.csv
+
+GSE240671_raw_counts_GRCh38.p13_NCBI.tsv
+
+Human.GRCh38.p13.annot.tsv
+catboost_info/
