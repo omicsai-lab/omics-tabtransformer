@@ -12,6 +12,7 @@ xgboost==3.3.0
 # --- Deep Learning & Tabular Models ---
 torch==2.13.0
 tab-transformer-pytorch==0.4.1
+pytorch-tabnet==4.1.0
 
 # --- Visualization ---
 matplotlib==3.11.0
