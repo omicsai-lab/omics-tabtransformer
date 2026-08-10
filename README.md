@@ -23,7 +23,7 @@ code/
   common/       # shared path-resolution helper (paths.py) used by every notebook
   GSE164641/    # feature_description.ipynb, model_training_cv.ipynb
   GSE95640/     # feature_description.ipynb, model_training_cv.ipynb
-  GSE240671/    # feature_description.ipynb, model_trianing_cv.ipynb
+  GSE240671/    # feature_description.ipynb, model_training_cv.ipynb
 
 output/
   GSE164641/    # per-dataset results: metrics, hyperparameters, figures
