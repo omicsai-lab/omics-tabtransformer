@@ -10,6 +10,35 @@ Key highlights:
 
 This project serves both as a practicum deliverable and as a reproducible benchmark for evaluating hybrid tabular models that combine biological and clinical data.
 
+## Repository Structure
+
+```
+data/
+  GSE164641/    # inputs for GSE164641 (raw counts, series matrix, master dataframe, train/test splits)
+  GSE95640/     # inputs for GSE95640 (incl. GSE95640_sample_cid12.tsv, tracked in git)
+  GSE240671/    # inputs for GSE240671
+  reference/    # shared reference data (Human.GRCh38.p13.annot.tsv)
+
+code/
+  common/       # shared path-resolution helper (paths.py) used by every notebook
+  GSE164641/    # feature_description.ipynb, model_training_cv.ipynb
+  GSE95640/     # feature_description.ipynb, model_training_cv.ipynb
+  GSE240671/    # feature_description.ipynb, model_training_cv.ipynb
+
+output/
+  GSE164641/    # per-dataset results: metrics, hyperparameters, figures
+  GSE95640/
+  GSE240671/
+
+docs/
+  legacy/       # archived pre-refactor notebooks and superseded output snapshots
+```
+
+Every notebook resolves the repository root at startup (via a small
+`_ensure_repo_root_cwd()` bootstrap + `code/common/paths.py`) and reads/writes
+under `data/<GSE_ID>/` and `output/<GSE_ID>/`, regardless of the directory the
+Jupyter kernel was started from.
+
 ## Methodology
 
 ### Data Sources and Preprocessing
@@ -47,21 +76,21 @@ This project serves both as a practicum deliverable and as a reproducible benchm
 
 ## Results and Outputs
 
-All model outputs, evaluation metrics, and figures are automatically saved in the `/output` directory after running the notebook.
+All model outputs, evaluation metrics, and figures are automatically saved in `output/GSE164641/` after running `code/GSE164641/model_training_cv.ipynb` (analogous `output/GSE95640/` and `output/GSE240671/` directories exist for the other two datasets).
 
 ### Summary Tables
 | File | Description |
 |------|-------------|
-| **cv_auc_summary.csv** | Mean and standard deviation of AUC scores across 5 folds |
-| **cv_classification_report_macro.csv** | Averaged macro precision, recall, and F1-scores |
-| **cv_classification_report_weighted.csv** | Averaged weighted precision, recall, and F1-scores |
+| **GSE164641_cv_auc_summary.csv** | Mean and standard deviation of AUC scores across folds |
+| **GSE164641_cv_classification_report_macro.csv** | Averaged macro precision, recall, and F1-scores |
+| **GSE164641_cv_classification_report_weighted.csv** | Averaged weighted precision, recall, and F1-scores |
 
 ### Visualization Plots
 | File | Description |
 |------|-------------|
-| **cv_roc_only_continuous.png** | ROC-AUC comparison among all models using *only continuous* (gene) features |
-| **cv_roc_tt_internal.png** | TabTransformer internal comparison: continuous-only, categorical-only, and combined models |
-| **cv_roc_combined.png** | ROC-AUC comparison among all models using *combined* features |
+| **GSE164641_cv_roc_only_continuous.png** | ROC-AUC comparison among all models using *only continuous* (gene) features |
+| **GSE164641_cv_roc_tt_internal.png** | TabTransformer internal comparison: continuous-only, categorical-only, and combined models |
+| **GSE164641_cv_roc_combined.png** | ROC-AUC comparison among all models using *combined* features |
 
 These figures display the **mean ROC curves** with shaded regions representing the **±1 standard deviation** interval from 5-fold cross-validation.
 
@@ -76,7 +105,7 @@ These figures display the **mean ROC curves** with shaded regions representing t
 | LASSO Regression | Continuous | 0.85 | ±0.05 |
 | Logistic Regression | Continuous | 0.83 | ±0.06 |
 
-> *Values are illustrative; see `cv_auc_summary.csv` for exact numerical results.*
+> *Values are illustrative; see `output/GSE164641/GSE164641_cv_auc_summary.csv` for exact numerical results.*
 
 ---
 
