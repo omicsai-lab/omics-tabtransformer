@@ -1,5 +1,7 @@
 # Benchmarking TabTransformer and Tabular/Deep-Tabular Models on Clinical-Transcriptomic Prediction Tasks
 
+[![DOI](https://zenodo.org/badge/1175459410.svg)](https://doi.org/10.5281/zenodo.21893606)
+
 This repository implements and benchmarks **TabTransformer**, **FT-Transformer**, a **supervised SAINT-style model**, **TabNet**, and seven classical/GBM/linear baselines on three independent, heterogeneous clinical-transcriptomic classification tasks (three GEO cohorts, three different endpoints). Each cohort is run through a **leakage-safe, fold-local feature-selection and hyperparameter-tuning pipeline** with repeated cross-validation and paired statistical comparisons between models.
 
 The project originated as a single-cohort (GSE164641) Georgetown University M.S. Biostatistics practicum. It has since been extended into a three-cohort empirical benchmarking study; the original practicum scope is retained here only as historical context, not as the current framing of the repository.
@@ -112,6 +114,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+The analysis code and results corresponding to version v1.0.0 are archived on Zenodo: DOI [10.5281/zenodo.21893606](https://doi.org/10.5281/zenodo.21893606).
 
 **Data availability:** large raw and derived dataset files (raw counts, series matrices, master dataframes, DESeq2 tables, train/test splits, the reference annotation file) are intentionally **not** version-controlled (gitignored) and are not included in this repository — they must be downloaded from GEO for each accession (GSE164641, GSE95640, GSE240671) and placed under `data/<GSE_ID>/`, and the reference annotation file placed under `data/reference/`, before running any notebook. `data/GSE95640/GSE95640_sample_cid12.tsv` is the one exception: a small GEO supplementary metadata file that is tracked in git. There is no automated one-command download or regeneration step in this repository for the raw inputs.
 

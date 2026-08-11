@@ -3,6 +3,7 @@ message: "If you use this software, please cite it using the metadata below."
 type: software
 title: "Benchmarking TabTransformer and Tabular/Deep-Tabular Models on Clinical-Transcriptomic Prediction Tasks"
 version: 1.0.0
+doi: 10.5281/zenodo.21893606
 abstract: >-
   Software and analysis repository for empirical benchmarking of
   TabTransformer and contemporary tabular/deep-tabular methods (FT-Transformer,
