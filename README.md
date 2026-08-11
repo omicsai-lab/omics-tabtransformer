@@ -1,14 +1,16 @@
-# Leakage-Safe Breast Cancer Risk Classification with TabTransformer
+# Benchmarking TabTransformer and Tabular/Deep-Tabular Models on Clinical-Transcriptomic Prediction Tasks
 
-This repository contains the full implementation and results of my Georgetown University M.S. Biostatistics practicum project.  
-The objective of this work is to develop a **leakage-safe machine learning pipeline** that predicts **breast cancer risk levels (High vs. Average)** using both gene expression data and clinical categorical variables.
+This repository implements and benchmarks **TabTransformer**, **FT-Transformer**, a **supervised SAINT-style model**, **TabNet**, and seven classical/GBM/linear baselines on three independent, heterogeneous clinical-transcriptomic classification tasks (three GEO cohorts, three different endpoints). Each cohort is run through a **leakage-safe, fold-local feature-selection and hyperparameter-tuning pipeline** with repeated cross-validation and paired statistical comparisons between models.
 
-Key highlights:
-- Built a **cross-validated, leakage-safe** feature selection pipeline.
-- Compared **TabTransformer**, **Random Forest**, **LASSO**, and **Logistic Regression** models.
-- Applied the pipeline to RNA-seq dataset **GSE164641** after normalization and preprocessing.
+The project originated as a single-cohort (GSE164641) Georgetown University M.S. Biostatistics practicum. It has since been extended into a three-cohort empirical benchmarking study; the original practicum scope is retained here only as historical context, not as the current framing of the repository.
 
-This project serves both as a practicum deliverable and as a reproducible benchmark for evaluating hybrid tabular models that combine biological and clinical data.
+## Datasets and Tasks
+
+| GSE ID | Task | Endpoint |
+|---|---|---|
+| **GSE164641** | Breast-cancer risk classification | Binary "High" vs. "Average" breast-cancer risk (`target` column), from RNA-seq gene expression plus clinical/demographic variables (age, BMI, reproductive history, BRCA1/2 status, family history, race/ethnicity, menopausal status). Samples are independent (no repeated-measures structure). |
+| **GSE95640** | Paired longitudinal DiOGenes adipose-tissue classification | Binary classification of **baseline vs. after-8-week-low-calorie-diet (LCD)** adipose-tissue transcriptome. 191 subjects each contributed two paired samples (382 total). Pairing is derived from the GEO supplementary file `GSE95640_sample_cid12.tsv` into a `subject_pair_id` (a GEO-derived pairing key, not a verified original participant ID) and enforced with **group-aware, subject-pair-aware splitting** (`StratifiedGroupKFold`) throughout, so no pair ever spans train/test or crosses CV folds. Note: the tsv's own header text follows the published DiOGenes CID nomenclature for a different, longer multi-phase protocol and is inconsistent with the series-matrix `time` labels actually used to define the endpoint here — see the detailed discussion in `code/GSE95640/feature_description.ipynb` and `code/GSE95640/model_training_cv.ipynb`. |
+| **GSE240671** | Sentinel lymph-node status classification | Binary **sentinel lymph-node (SLN) status** ("yes"/SLN-positive vs. "no"/SLN-negative; `sentinel_lymph_node` column) in a neoadjuvant-chemotherapy breast-cancer cohort, from gene expression plus clinical variables. Several available clinical columns (e.g. `rcb_category`, `nac_category`, `nac_herceptin_binary`) describe chemotherapy exposure/response and are candidate **input** features, screened by the same per-fold selection as every other clinical column — they are not, and must not be read as, the prediction target. |
 
 ## Repository Structure
 
@@ -39,80 +41,77 @@ Every notebook resolves the repository root at startup (via a small
 under `data/<GSE_ID>/` and `output/<GSE_ID>/`, regardless of the directory the
 Jupyter kernel was started from.
 
-## Methodology
+## Model Families
 
-### Data Sources and Preprocessing
-- **Dataset:** GSE164641 RNA-seq gene expression and patient metadata.
-- **Continuous features:** Normalized using **DESeq2** in Python to obtain variance-stabilized counts.
-- **Gene selection threshold:** `padj < 0.05` and `|log2FC| > 1`.
-- **Categorical features:**
-  - Converted numeric variables (e.g., BMI, Age, Age of Menarche) into standard bins.
-  - Performed **Chi-square tests** on categorical features within each training fold to select significant ones (`p < 0.05`).
-  - Removed `tyrer_cuzick_score` to prevent label leakage.
+Each cohort's `model_training_cv.ipynb` benchmarks the same 11 model families:
 
-### Model Setup
-| Model | Type | Description |
-|--------|------|-------------|
-| **TabTransformer** | Deep learning | Transformer-based model for tabular data implemented via [lucidrains/tab-transformer-pytorch](https://github.com/lucidrains/tab-transformer-pytorch) |
-| **Random Forest** | Tree-based ensemble | Nonlinear classifier using multiple decision trees |
-| **LASSO Regression** | Linear | L1-regularized logistic regression for feature sparsity |
-| **Logistic Regression** | Classical baseline | Traditional generalized linear model |
+| Model | Type |
+|---|---|
+| Logistic Regression | Linear baseline |
+| L1 Logistic Regression (LASSO) | Linear, L1-regularized |
+| Random Forest | Tree-based ensemble |
+| XGBoost | Gradient-boosted trees |
+| LightGBM | Gradient-boosted trees |
+| CatBoost | Gradient-boosted trees |
+| MLP | Feed-forward neural network |
+| **TabTransformer** | Transformer-based tabular model ([lucidrains/tab-transformer-pytorch](https://github.com/lucidrains/tab-transformer-pytorch)) |
+| **FT-Transformer** | Transformer-based tabular model (feature tokenizer + Transformer encoder; in-repo implementation) |
+| **SAINT** (supervised) | Transformer-based tabular model with row (self-) and column (inter-sample) attention (in-repo implementation) |
+| **TabNet** | Sequential attention-based tabular model ([pytorch-tabnet](https://github.com/dreamquark-ai/tabnet)) |
 
-### Cross-Validation Strategy
-- Used **5-fold stratified cross-validation**.
-- Each fold followed these steps:
-  1. Split 80% training and 20% validation.
-  2. Perform feature selection *only on the training subset* to avoid leakage.
-  3. Train and evaluate models on the validation subset.
-- Model performance metrics (ROC-AUC, precision, recall, F1) were averaged across folds.
+Where both gene-expression and clinical features pass fold-local selection, models are trained on continuous-only, categorical-only (TabTransformer only, as an ablation), and combined feature sets; where a cohort's clinical variables never pass selection in a given fold (this occurs for GSE95640), only continuous-feature models are trained for that fold.
 
-### Evaluation Metrics
-- **ROC-AUC:** Primary performance measure, averaged with standard deviation.
-- **Classification reports:** Macro- and weighted-average scores aggregated across folds.
-- **Visualization:** Three summary plots showing
-  1. Continuous-only model comparison  
-  2. TabTransformer internal comparison (cont / cat / combined)  
-  3. Combined-feature model comparison
+## Evaluation Methodology
+
+- **Outer loop:** 5 independent repeats × 5-fold cross-validation (25 fold evaluations total), stratified on the target. For GSE95640, folds are additionally **group-aware** (`StratifiedGroupKFold` on `subject_pair_id`) so paired samples never split across train/test or across folds.
+- **Fold-local feature selection:** for every outer-training fold, DESeq2 is refit on that fold's training samples only (gene selection: `padj < 0.05` and `|log2FC| > 1`), and clinical/categorical variables are screened by a per-fold chi-squared test (`p < 0.05`) against that fold's training labels. No feature selection is ever performed on data outside the current fold's training split.
+- **Fold-local hyperparameter tuning:** every outer-training fold also runs its own independent hyperparameter search (6 candidate configurations per model family, the same budget across all 11 families) before that fold's models are trained and scored — tuning never sees that fold's held-out evaluation data.
+  - The 7 classical/linear/GBM/MLP families (Logistic Regression, LASSO, Random Forest, XGBoost, LightGBM, CatBoost, MLP) are tuned via randomized search with a genuine **inner 3-fold cross-validation** (`StratifiedKFold`, or `StratifiedGroupKFold` for GSE95640).
+  - The 4 deep-learning families (TabTransformer, FT-Transformer, SAINT, TabNet) are **not** tuned with inner k-fold CV; each candidate configuration is instead trained with early stopping against a single held-out validation split (group-aware for GSE95640), which is standard practice for early-stopping-based deep models and keeps the per-fold tuning budget computationally tractable.
+- **Once-only tuning pass:** a separate, single hyperparameter search (same budget/mechanism as above) is run once on the full 80% training pool and used **only** for the final model evaluated on the untouched 20% holdout set — it has no influence on the repeated-CV performance estimate.
+- **Final holdout:** all 11 model families are refit on the full 80% training pool (using that once-only tuning pass's hyperparameters) and evaluated exactly once on the untouched 20% holdout set.
+
+## Metrics
+
+Every model/fold evaluation is scored on a common metric set: **ROC-AUC, PR-AUC, Balanced Accuracy, MCC, Sensitivity, Specificity, Precision, Recall, F1 (positive class), and Macro F1** — identical across all three cohorts. Repeated-CV results are summarized both pooled (mean/std over all 25 fold evaluations) and at the repeat level (mean/std across the 5 repeats). Final-holdout ROC-AUC and PR-AUC additionally include bootstrap 95% confidence intervals.
+
+Pairwise statistical comparisons of each model's repeated-CV AUC against a TabTransformer reference (within each feature-set family) use a **Nadeau-Bengio corrected paired t-test** and a **Wilcoxon signed-rank test**, with **Holm-Bonferroni** correction applied across comparisons — confirmed present in the `*_cv_statistical_comparison.csv` output for all three cohorts.
+
+## TabTransformer Architecture Note
+
+In the TabTransformer implementation used here, **only categorical variables pass through the Transformer's self-attention blocks**; continuous (gene-expression) variables are normalized and **concatenated after** the Transformer, immediately before the final MLP head. Attention is therefore computed only over categorical-feature tokens — it does not attend over, and should not be interpreted as learning, gene-gene or clinical-gene interactions. FT-Transformer and the SAINT-style model used here (in-repo implementations) do tokenize continuous features into the attention sequence; TabTransformer's continuous-feature bypass is specific to that architecture.
 
 ## Results and Outputs
 
-All model outputs, evaluation metrics, and figures are automatically saved in `output/GSE164641/` after running `code/GSE164641/model_training_cv.ipynb` (analogous `output/GSE95640/` and `output/GSE240671/` directories exist for the other two datasets).
+All results are written under `output/<GSE_ID>/` by that cohort's `model_training_cv.ipynb` (e.g. `output/GSE164641/`, `output/GSE95640/`, `output/GSE240671/`); `feature_description.ipynb` additionally writes cohort-level QC figures (PCA, volcano plot, DEG clustermap) to the same directory. Filenames below are representative patterns (`<GSE>` = the cohort's GEO accession), not an exhaustive listing:
 
-### Summary Tables
-| File | Description |
-|------|-------------|
-| **GSE164641_cv_auc_summary.csv** | Mean and standard deviation of AUC scores across folds |
-| **GSE164641_cv_classification_report_macro.csv** | Averaged macro precision, recall, and F1-scores |
-| **GSE164641_cv_classification_report_weighted.csv** | Averaged weighted precision, recall, and F1-scores |
+| Artifact | Representative filename |
+|---|---|
+| Pooled CV AUC summary | `<GSE>_cv_auc_summary.csv` |
+| Repeat-level CV AUC summary | `<GSE>_cv_auc_summary_repeat_level.csv` |
+| Classification reports (macro / weighted, pooled) | `<GSE>_cv_classification_report_macro.csv`, `_weighted.csv` |
+| Per-outer-fold selected hyperparameters (all 25 folds × 11 model families) | `<GSE>_per_fold_hyperparameters.json` |
+| Paired statistical comparisons (Nadeau-Bengio / Wilcoxon / Holm-Bonferroni) | `<GSE>_cv_statistical_comparison.csv` |
+| Final holdout performance with 95% CIs | `<GSE>_final_holdout_performance_with_CIs.csv` |
+| ROC curves (continuous-only, TabTransformer ablation, combined) | `<GSE>_cv_roc_only_continuous.png`, `_cv_roc_tt_internal.png`, `_cv_roc_combined.png` |
+| Deep-model training/validation loss curves | `<GSE>_tabtransformer_loss_curve.png`, `_ft-transformer_loss_curve.png`, `_saint_loss_curve.png` |
 
-### Visualization Plots
-| File | Description |
-|------|-------------|
-| **GSE164641_cv_roc_only_continuous.png** | ROC-AUC comparison among all models using *only continuous* (gene) features |
-| **GSE164641_cv_roc_tt_internal.png** | TabTransformer internal comparison: continuous-only, categorical-only, and combined models |
-| **GSE164641_cv_roc_combined.png** | ROC-AUC comparison among all models using *combined* features |
-
-These figures display the **mean ROC curves** with shaded regions representing the **±1 standard deviation** interval from 5-fold cross-validation.
-
----
-
-### Example of Model Performance
-
-| Model | Feature Type | Mean AUC | Std. Dev. |
-|--------|---------------|-----------|-----------|
-| TabTransformer | Combined | 0.91 | ±0.03 |
-| Random Forest | Combined | 0.88 | ±0.04 |
-| LASSO Regression | Continuous | 0.85 | ±0.05 |
-| Logistic Regression | Continuous | 0.83 | ±0.06 |
-
-> *Values are illustrative; see `output/GSE164641/GSE164641_cv_auc_summary.csv` for exact numerical results.*
-
----
+Model performance varies by cohort, endpoint, and feature-set availability; no architecture (including TabTransformer) shows a universal advantage across all three cohorts in these results, and none should be assumed a priori. See the CSVs above for exact numerical results per cohort.
 
 ### Classification Report Interpretation
-- **Macro average:** Treats all classes equally, regardless of sample count.  
-- **Weighted average:** Adjusts scores according to class frequencies.  
-- **Recommendation:** Macro is best for overall model fairness; weighted reflects real-world imbalanced performance.
+- **Macro average:** treats all classes equally, regardless of sample count.
+- **Weighted average:** adjusts scores according to class frequencies.
 
+## Reproducibility / Setup
 
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
+For each cohort, run `code/<GSE_ID>/feature_description.ipynb` first (produces the derived inputs under `data/<GSE_ID>/`, plus QC figures under `output/<GSE_ID>/`), then `code/<GSE_ID>/model_training_cv.ipynb` (the full repeated-CV benchmark). Both notebooks locate the repository root automatically regardless of the working directory the Jupyter kernel starts in.
+
+`code/GSE164641/feature_description.ipynb`'s first cell is marked in its own comments as reference-only (it depends on an external `mygene` ID-mapping step) — the master dataframe it would produce is already present under `data/GSE164641/`, so the notebook's execution in practice starts from its second cell.
+
+The full 5×5 repeated-CV benchmark is compute-intensive by design (11 model families × up to 3 feature-set variants × 25 fold evaluations, each preceded by its own DESeq2 refit and independent hyperparameter search) and can take several hours per cohort.
