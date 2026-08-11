@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "Benchmarking TabTransformer and Tabular/Deep-Tabular Models on Clinical-Transcriptomic Prediction Tasks"
+version: 1.0.0
+abstract: >-
+  Software and analysis repository for empirical benchmarking of
+  TabTransformer and contemporary tabular/deep-tabular methods (FT-Transformer,
+  a supervised SAINT-style model, TabNet) against classical/linear/GBM
+  baselines, across three independent clinical-transcriptomic classification
+  tasks: GSE164641 (breast-cancer risk classification), GSE95640 (paired
+  longitudinal DiOGenes adipose-tissue classification), and GSE240671
+  (sentinel lymph-node status classification). Each cohort is evaluated with
+  a leakage-safe, fold-local feature-selection and hyperparameter-tuning
+  pipeline under repeated cross-validation.
+authors:
+  - family-names: Shi
+    given-names: Kaiyan
+    affiliation: Georgetown University
+  - family-names: Li
+    given-names: James
+    affiliation: Georgetown University
+repository-code: "https://github.com/omicsai-lab/omics-tabtransformer"
+keywords:
+  - TabTransformer
+  - deep tabular learning
+  - transcriptomics
+  - clinical data
+  - machine learning
+  - bioinformatics
+  - repeated cross-validation
